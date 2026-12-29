@@ -16,7 +16,14 @@ import {
   type TimeRange,
   type TimelineEntry,
 } from "@/lib/mock-data"
-import { applyAnalystActions, updateAnalystActions, useAnalystActions } from "@/lib/analyst-actions"
+import {
+  applyAnalystActions,
+  latestActionTimestamp,
+  nextActionTimestamp,
+  simulatedNow,
+  updateAnalystActions,
+  useAnalystActions,
+} from "@/lib/analyst-actions"
 import { formatNumber } from "@/lib/format"
 import { Header } from "./header"
 import { KpiCards, type Kpi } from "./kpi-cards"
@@ -122,28 +129,30 @@ export function Dashboard() {
     setRefreshing(true)
     window.setTimeout(() => {
       setSeed((s) => s + 1)
-      setLastUpdated(Date.now())
+      setLastUpdated(simulatedNow())
       setRefreshing(false)
     }, 600)
   }
 
   const updateStatus = (id: string, next: AlertStatus, label: string) => {
-    const entry: TimelineEntry = { timestamp: Date.now(), label, actor: ANALYST }
-    updateAnalystActions((prev) => ({
-      ...prev,
-      statuses: { ...prev.statuses, [id]: next },
-      timeline: { ...prev.timeline, [id]: [...(prev.timeline[id] ?? []), entry] },
-    }))
+    updateAnalystActions((prev) => {
+      const entry: TimelineEntry = { timestamp: nextActionTimestamp(prev), label, actor: ANALYST }
+      return {
+        ...prev,
+        statuses: { ...prev.statuses, [id]: next },
+        timeline: { ...prev.timeline, [id]: [...(prev.timeline[id] ?? []), entry] },
+      }
+    })
   }
 
   const blockIp = (ip: string) => {
-    const entry: TimelineEntry = {
-      timestamp: Date.now(),
-      label: `IP ${ip} bloqueada en firewall perimetral (regla deny-any)`,
-      actor: ANALYST,
-    }
     updateAnalystActions((prev) => {
       if (prev.blockedIps.includes(ip)) return prev
+      const entry: TimelineEntry = {
+        timestamp: nextActionTimestamp(prev),
+        label: `IP ${ip} bloqueada en firewall perimetral (regla deny-any)`,
+        actor: ANALYST,
+      }
       const timeline = { ...prev.timeline }
       for (const a of initialAlerts) {
         if (a.sourceIp === ip) timeline[a.id] = [...(timeline[a.id] ?? []), entry]
@@ -153,13 +162,13 @@ export function Dashboard() {
   }
 
   const unblockIp = (ip: string) => {
-    const entry: TimelineEntry = {
-      timestamp: Date.now(),
-      label: `IP ${ip} desbloqueada: regla deny-any retirada del firewall perimetral`,
-      actor: ANALYST,
-    }
     updateAnalystActions((prev) => {
       if (!prev.blockedIps.includes(ip)) return prev
+      const entry: TimelineEntry = {
+        timestamp: nextActionTimestamp(prev),
+        label: `IP ${ip} desbloqueada: regla deny-any retirada del firewall perimetral`,
+        actor: ANALYST,
+      }
       const timeline = { ...prev.timeline }
       for (const a of initialAlerts) {
         if (a.sourceIp === ip) timeline[a.id] = [...(timeline[a.id] ?? []), entry]
@@ -177,7 +186,7 @@ export function Dashboard() {
         onRangeChange={setRange}
         onRefresh={handleRefresh}
         refreshing={refreshing}
-        lastUpdated={lastUpdated}
+        lastUpdated={Math.max(lastUpdated, latestActionTimestamp(actions))}
       />
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 md:px-6">
