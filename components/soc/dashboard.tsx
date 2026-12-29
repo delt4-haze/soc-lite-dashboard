@@ -152,6 +152,22 @@ export function Dashboard() {
     })
   }
 
+  const unblockIp = (ip: string) => {
+    const entry: TimelineEntry = {
+      timestamp: Date.now(),
+      label: `IP ${ip} desbloqueada: regla deny-any retirada del firewall perimetral`,
+      actor: ANALYST,
+    }
+    updateAnalystActions((prev) => {
+      if (!prev.blockedIps.includes(ip)) return prev
+      const timeline = { ...prev.timeline }
+      for (const a of initialAlerts) {
+        if (a.sourceIp === ip) timeline[a.id] = [...(timeline[a.id] ?? []), entry]
+      }
+      return { ...prev, blockedIps: prev.blockedIps.filter((blocked) => blocked !== ip), timeline }
+    })
+  }
+
   const closeDrawer = useCallback(() => setSelectedId(null), [])
 
   return (
@@ -190,7 +206,9 @@ export function Dashboard() {
           onClose={closeDrawer}
           onInvestigate={() => updateStatus(selectedAlert.id, "investigating", "Alerta marcada en investigación")}
           onMitigate={() => updateStatus(selectedAlert.id, "mitigated", "Alerta mitigada por el analista")}
+          onReopen={() => updateStatus(selectedAlert.id, "investigating", "Alerta reabierta por el analista")}
           onBlock={() => blockIp(selectedAlert.sourceIp)}
+          onUnblock={() => unblockIp(selectedAlert.sourceIp)}
         />
       )}
     </>
