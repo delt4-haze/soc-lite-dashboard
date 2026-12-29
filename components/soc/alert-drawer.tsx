@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { Ban, CheckCircle2, Globe2, Lock, ScanSearch, X } from "lucide-react"
+import { Ban, CheckCircle2, Globe2, Lock, LockOpen, RotateCcw, ScanSearch, X } from "lucide-react"
 import { isInternalIp, type Alert } from "@/lib/mock-data"
 import { cn, formatDateTime, formatClock, formatNumber } from "@/lib/format"
 import { SEVERITY_STYLES, SeverityBadge, StatusBadge } from "./badges"
@@ -12,7 +12,9 @@ interface AlertDrawerProps {
   onClose: () => void
   onInvestigate: () => void
   onMitigate: () => void
+  onReopen: () => void
   onBlock: () => void
+  onUnblock: () => void
 }
 
 function Field({ label, children, mono }: { label: string; children: React.ReactNode; mono?: boolean }) {
@@ -24,7 +26,16 @@ function Field({ label, children, mono }: { label: string; children: React.React
   )
 }
 
-export function AlertDrawer({ alert, blocked, onClose, onInvestigate, onMitigate, onBlock }: AlertDrawerProps) {
+export function AlertDrawer({
+  alert,
+  blocked,
+  onClose,
+  onInvestigate,
+  onMitigate,
+  onReopen,
+  onBlock,
+  onUnblock,
+}: AlertDrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -44,6 +55,7 @@ export function AlertDrawer({ alert, blocked, onClose, onInvestigate, onMitigate
   }, [onClose])
 
   const internal = isInternalIp(alert.sourceIp)
+  const canInvestigate = alert.status === "open"
   const sev = SEVERITY_STYLES[alert.severity]
 
   return (
@@ -203,36 +215,64 @@ export function AlertDrawer({ alert, blocked, onClose, onInvestigate, onMitigate
           </section>
         </div>
 
-        <footer className="grid grid-cols-1 gap-2 border-t border-border bg-card p-4 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={onInvestigate}
-            disabled={alert.status !== "open"}
-            className="flex items-center justify-center gap-2 rounded-md border border-low/30 bg-low/10 px-3 py-2 text-sm font-medium text-low transition-colors hover:bg-low/20 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ScanSearch className="size-4" aria-hidden="true" />
-            Investigar
-            <span className="sr-only">: marcar en investigación</span>
-          </button>
-          <button
-            type="button"
-            onClick={onMitigate}
-            disabled={alert.status === "mitigated"}
-            className="flex items-center justify-center gap-2 rounded-md border border-resolved/30 bg-resolved/10 px-3 py-2 text-sm font-medium text-resolved transition-colors hover:bg-resolved/20 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            Mitigar alerta
-          </button>
-          <button
-            type="button"
-            onClick={onBlock}
-            disabled={blocked}
-            title={internal ? "IP interna: se aislará en el firewall perimetral" : undefined}
-            className="flex items-center justify-center gap-2 rounded-md border border-critical/30 bg-critical/10 px-3 py-2 text-sm font-medium text-critical transition-colors hover:bg-critical/20 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Ban className="size-4" aria-hidden="true" />
-            {blocked ? "IP bloqueada" : "Bloquear IP"}
-          </button>
+        <footer
+          className={cn(
+            "grid grid-cols-1 gap-2 border-t border-border bg-card p-4",
+            canInvestigate ? "sm:grid-cols-3" : "sm:grid-cols-2",
+          )}
+        >
+          {canInvestigate && (
+            <button
+              type="button"
+              onClick={onInvestigate}
+              className="flex items-center justify-center gap-2 rounded-md border border-low/30 bg-low/10 px-3 py-2 text-sm font-medium text-low transition-colors hover:bg-low/20 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <ScanSearch className="size-4" aria-hidden="true" />
+              Investigar
+              <span className="sr-only">: marcar en investigación</span>
+            </button>
+          )}
+          {alert.status === "mitigated" ? (
+            <button
+              type="button"
+              onClick={onReopen}
+              className="flex items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Reabrir alerta
+              <span className="sr-only">: deshacer mitigación y volver a investigación</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onMitigate}
+              className="flex items-center justify-center gap-2 rounded-md border border-resolved/30 bg-resolved/10 px-3 py-2 text-sm font-medium text-resolved transition-colors hover:bg-resolved/20 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              Mitigar alerta
+            </button>
+          )}
+          {blocked ? (
+            <button
+              type="button"
+              onClick={onUnblock}
+              className="flex items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <LockOpen className="size-4" aria-hidden="true" />
+              Desbloquear IP
+              <span className="sr-only">: retirar la regla de bloqueo para {alert.sourceIp}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onBlock}
+              title={internal ? "IP interna: se aislará en el firewall perimetral" : undefined}
+              className="flex items-center justify-center gap-2 rounded-md border border-critical/30 bg-critical/10 px-3 py-2 text-sm font-medium text-critical transition-colors hover:bg-critical/20 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <Ban className="size-4" aria-hidden="true" />
+              Bloquear IP
+            </button>
+          )}
         </footer>
       </aside>
     </div>
