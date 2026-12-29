@@ -66,7 +66,7 @@ export function AlertsTable({
             />
           </label>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:flex min-[420px]:items-center">
             <label className="flex-1 sm:flex-none">
               <span className="sr-only">Filtrar por severidad</span>
               <select
@@ -115,7 +115,69 @@ export function AlertsTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <ul className="flex flex-col md:hidden" aria-label="Lista de alertas">
+        {alerts.map((a) => {
+          const recent = REFERENCE_NOW - RANGE_MS["24h"] <= a.timestamp
+          const blocked = blockedIps.has(a.sourceIp)
+          return (
+            <li key={a.id} className="border-b border-border/60 last:border-0">
+              <button
+                type="button"
+                onClick={() => onSelect(a.id)}
+                aria-current={selectedId === a.id ? "true" : undefined}
+                aria-label={`Ver detalle de ${a.id}: ${a.rule}`}
+                className={cn(
+                  "flex w-full min-w-0 flex-col gap-2.5 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/50 focus-visible:outline-none",
+                  selectedId === a.id && "bg-muted/50",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <SeverityBadge severity={a.severity} />
+                    <span className="truncate font-mono text-xs text-muted-foreground">{a.id}</span>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {recent ? formatClock(a.timestamp) : formatDateTime(a.timestamp)}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium text-pretty break-words text-foreground">{a.rule}</span>
+                  <span className="line-clamp-2 text-xs leading-relaxed break-words text-muted-foreground">
+                    {a.description}
+                  </span>
+                </div>
+                <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <dt className="text-muted-foreground">IP origen</dt>
+                    <dd className="flex min-w-0 items-center gap-1.5 font-mono">
+                      <span className="truncate">{a.sourceIp}</span>
+                      {blocked && <Lock className="size-3 shrink-0 text-critical" aria-label="IP bloqueada" />}
+                    </dd>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <dt className="text-muted-foreground">Host</dt>
+                    <dd className="truncate font-mono">{a.host}</dd>
+                  </div>
+                </dl>
+                <div className="flex items-center justify-between gap-2">
+                  <StatusBadge status={a.status} />
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    {formatRelative(a.timestamp)}
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+            </li>
+          )
+        })}
+        {alerts.length === 0 && (
+          <li className="px-4 py-12 text-center text-sm text-muted-foreground">
+            Ninguna alerta coincide con los filtros actuales.
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden overflow-x-auto overscroll-x-contain scroll-smooth md:block [-webkit-overflow-scrolling:touch]">
         <table className="w-full min-w-[920px] text-left text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
