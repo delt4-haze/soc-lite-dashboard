@@ -12,10 +12,11 @@ import {
   generateActivity,
   initialAlerts,
   sumActivity,
-  type Alert,
   type AlertStatus,
   type TimeRange,
+  type TimelineEntry,
 } from "@/lib/mock-data"
+import { applyAnalystActions, updateAnalystActions, useAnalystActions } from "@/lib/analyst-actions"
 import { formatNumber } from "@/lib/format"
 import { Header } from "./header"
 import { KpiCards, type Kpi } from "./kpi-cards"
@@ -33,8 +34,9 @@ export function Dashboard() {
   const [refreshing, setRefreshing] = useState(false)
   const [lastUpdated, setLastUpdated] = useState(REFERENCE_NOW)
 
-  const [alerts, setAlerts] = useState<Alert[]>(initialAlerts)
-  const [blockedIps, setBlockedIps] = useState<Set<string>>(new Set())
+  const actions = useAnalystActions()
+  const alerts = useMemo(() => applyAnalystActions(initialAlerts, actions), [actions])
+  const blockedIps = useMemo(() => new Set(actions.blockedIps), [actions])
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const [search, setSearch] = useState("")
@@ -100,7 +102,7 @@ export function Dashboard() {
         previous: BASE_BLOCKED_IPS.previous,
         icon: Ban,
         lowerIsBetter: false,
-        hint: blockedIps.size > 0 ? `+${blockedIps.size} esta sesión` : "firewall perimetral",
+        hint: blockedIps.size > 0 ? `+${blockedIps.size} desde el panel` : "firewall perimetral",
       },
       {
         label: "Tiempo medio de respuesta",
@@ -126,32 +128,28 @@ export function Dashboard() {
   }
 
   const updateStatus = (id: string, next: AlertStatus, label: string) => {
-    const now = Date.now()
-    setAlerts((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? { ...a, status: next, timeline: [...a.timeline, { timestamp: now, label, actor: ANALYST }] }
-          : a,
-      ),
-    )
+    const entry: TimelineEntry = { timestamp: Date.now(), label, actor: ANALYST }
+    updateAnalystActions((prev) => ({
+      ...prev,
+      statuses: { ...prev.statuses, [id]: next },
+      timeline: { ...prev.timeline, [id]: [...(prev.timeline[id] ?? []), entry] },
+    }))
   }
 
   const blockIp = (ip: string) => {
-    const now = Date.now()
-    setBlockedIps((prev) => new Set(prev).add(ip))
-    setAlerts((prev) =>
-      prev.map((a) =>
-        a.sourceIp === ip
-          ? {
-              ...a,
-              timeline: [
-                ...a.timeline,
-                { timestamp: now, label: `IP ${ip} bloqueada en firewall perimetral (regla deny-any)`, actor: ANALYST },
-              ],
-            }
-          : a,
-      ),
-    )
+    const entry: TimelineEntry = {
+      timestamp: Date.now(),
+      label: `IP ${ip} bloqueada en firewall perimetral (regla deny-any)`,
+      actor: ANALYST,
+    }
+    updateAnalystActions((prev) => {
+      if (prev.blockedIps.includes(ip)) return prev
+      const timeline = { ...prev.timeline }
+      for (const a of initialAlerts) {
+        if (a.sourceIp === ip) timeline[a.id] = [...(timeline[a.id] ?? []), entry]
+      }
+      return { ...prev, blockedIps: [...prev.blockedIps, ip], timeline }
+    })
   }
 
   const closeDrawer = useCallback(() => setSelectedId(null), [])
