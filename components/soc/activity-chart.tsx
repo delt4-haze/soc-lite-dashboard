@@ -61,6 +61,7 @@ interface ActivityChartProps {
 
 export function ActivityChart({ data, rangeLabel, granularity }: ActivityChartProps) {
   const [hidden, setHidden] = useState<Set<Severity>>(new Set())
+  const [measured, setMeasured] = useState(false)
 
   const totals = LEGEND_ORDER.reduce(
     (acc, s) => ({ ...acc, [s]: data.reduce((sum, p) => sum + p[s], 0) }),
@@ -110,9 +111,20 @@ export function ActivityChart({ data, rangeLabel, granularity }: ActivityChartPr
         </ul>
       </div>
 
-      <div className="h-72 px-2 py-4 md:h-80">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 4, right: 12, left: -12, bottom: 0 }}>
+      <div className="relative h-72 px-2 py-4 md:h-80">
+        {!measured && (
+          <div
+            role="status"
+            aria-label="Cargando gráfico"
+            className="absolute inset-x-2 inset-y-4 animate-pulse rounded-md bg-muted/40"
+          />
+        )}
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          onResize={(width, height) => setMeasured(width > 0 && height > 0)}
+        >
+          <AreaChart data={data} margin={{ top: 4, right: 28, left: -12, bottom: 0 }}>
             <defs>
               {STACK_ORDER.map((s) => (
                 <linearGradient key={s} id={`fill-${s}`} x1="0" y1="0" x2="0" y2="1">
