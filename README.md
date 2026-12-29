@@ -1,59 +1,69 @@
 # soc-lite-dashboard
 
-SOC Lite is a lightweight Security Operations Center dashboard built with Next.js. It gives an analyst a single view of security activity:
+SOC Lite es un panel de control ligero para el Centro de Operaciones de Seguridad (SOC) desarrollado con Next.js. Ofrece al analista una visión integral de la actividad de seguridad:
 
-- **KPIs**: total alerts, open critical alerts, blocked IPs, and mean time to respond (MTTR), each compared with the previous period.
-- **Activity chart**: alert volume by severity over the last 24 hours, 7 days, or 30 days.
-- **Alerts table**: search by IP, host, rule, or ID, and filter by severity and status.
-- **Alert detail drawer**: source and destination, geolocation, MITRE ATT&CK mapping, raw payload, and timeline. From the drawer, an analyst can mark an alert as investigating or mitigated, or block its source IP, and can undo those actions by reopening the alert or unblocking the IP.
+- **Indicadores clave de rendimiento (KPI): alertas totales, alertas críticas abiertas, IP bloqueadas y tiempo medio de respuesta (MTTR), comparados con el periodo anterior.
 
-The interface is in Spanish.
+- **Gráfico de actividad:** volumen de alertas por gravedad en las últimas 24 horas, 7 días o 30 días.
 
-## Simulated data
+- **Tabla de alertas:** búsqueda por IP, host, regla o ID, y filtrado por gravedad y estado.
 
-SOC Lite is not connected to a SIEM or any other backend. All alerts, activity series, and metrics are generated in [`lib/mock-data.ts`](lib/mock-data.ts) from a seeded pseudo-random generator anchored to a fixed reference time, so the same data appears on every load.
+- **Caja de detalles de alerta:** origen y destino, geolocalización, mapeo MITRE ATT&CK, datos sin procesar y cronología. Desde la caja, el analista puede marcar una alerta como en investigación o mitigada, bloquear su IP de origen y deshacer estas acciones reabriendo la alerta o desbloqueando la IP.
 
-## Analyst actions and persistence
+La interfaz está en español.
 
-Analyst actions are the only state that changes. They are saved in your browser's `localStorage` (under the key `soc-lite:analyst-actions:v1`) by [`lib/analyst-actions.ts`](lib/analyst-actions.ts), so they survive a page reload and stay in sync across tabs of the same browser. Three kinds of action are stored:
+## Datos simulados
 
-- Alert status changes (investigating or mitigated).
-- Blocked source IPs.
-- The timeline entries those actions add to an alert.
+SOC Lite no está conectado a un SIEM ni a ningún otro sistema backend. Todas las alertas, series de actividad y métricas se generan en [`lib/mock-data.ts`](lib/mock-data.ts) mediante un generador pseudoaleatorio con una semilla, anclado a un tiempo de referencia fijo, por lo que los mismos datos aparecen en cada carga.
 
-Saved actions are applied on top of the simulated data, which is never modified. In the alert drawer, **Reabrir alerta** sets a mitigated alert back to investigating and **Desbloquear IP** removes the block; each adds its own timeline entry.
+## Acciones del analista y persistencia
 
-Because the data lives only in `localStorage`, it is per browser and per device: it is not shared with other analysts or sent to any server. Clearing the site's data in your browser resets everything to the simulated baseline. If `localStorage` is unavailable or full (for example in some private browsing modes), actions still work but are only kept until you reload the page.
+Las acciones del analista son el único estado que cambia. Se guardan en el `localStorage` del navegador (bajo la clave `soc-lite:analyst-actions:v1`) mediante [`lib/analyst-actions.ts`](lib/analyst-actions.ts), por lo que se conservan tras recargar la página y se mantienen sincronizadas entre las pestañas del mismo navegador. Se almacenan tres tipos de acciones:
 
-## Running locally
+- Cambios en el estado de la alerta (en investigación o mitigada).
 
-Requirements: Node.js 20.9 or later and [pnpm](https://pnpm.io) (the version is pinned in `package.json` under `packageManager`).
+- Direcciones IP de origen bloqueadas.
+
+- Las entradas de la línea de tiempo que estas acciones añaden a una alerta.
+
+Las acciones guardadas se aplican sobre los datos simulados, que nunca se modifican. En el panel de alertas, **Reabrir alerta** restablece una alerta mitigada al estado de investigación y **Desbloquear IP** elimina el bloqueo; cada una agrega su propia entrada en la línea de tiempo.
+
+Dado que los datos residen únicamente en `localStorage`, son específicos de cada navegador y dispositivo: no se comparten con otros analistas ni se envían a ningún servidor. Borrar los datos del sitio en su navegador restablece todo a la línea base simulada. Si `localStorage` no está disponible o está lleno (por ejemplo, en algunos modos de navegación privada), las acciones siguen funcionando, pero solo se conservan hasta que recargue la página.
+
+## Ejecución local
+
+Requisitos: Node.js 20.9 o posterior y [pnpm](https://pnpm.io) (la versión se especifica en `package.json` dentro de `packageManager`).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Luego, abra [http://localhost:3000](http://localhost:3000).
 
-Other scripts:
+Otros scripts:
 
-| Command      | Description                       |
+| Comando | Descripción |
+
 | ------------ | --------------------------------- |
-| `pnpm build` | Create a production build         |
-| `pnpm start` | Serve the production build        |
-| `pnpm lint`  | Run ESLint                        |
 
-## Project structure
+| `pnpm build` | Crear una compilación de producción |
+
+| `pnpm start` | Ejecutar la compilación de producción |
+
+| `pnpm lint` | Ejecutar ESLint |
+
+## Estructura del proyecto
 
 ```
-app/                    Next.js App Router entry (layout, page, global styles)
-components/soc/         Dashboard components (header, KPI cards, chart, table, drawer)
-lib/mock-data.ts        Types and simulated data
-lib/analyst-actions.ts  Analyst actions persisted in localStorage
-lib/format.ts           Number and date formatting helpers
+app/ Entrada del enrutador de aplicaciones de Next.js (diseño, página, estilos globales)
+components/soc/ Componentes del panel de control (encabezado, tarjetas de KPI, gráfico, tabla, cajón lateral)
+lib/mock-data.ts Tipos y datos simulados
+lib/analyst-actions.ts Acciones de analistas almacenadas en localStorage
+lib/format.ts Ayudas para formatear números y fechas
 ```
 
-## Tech stack
+## Tecnologías utilizadas
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, and lucide-react.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts y lucide-react.
+ 
