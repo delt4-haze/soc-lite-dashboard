@@ -55,6 +55,7 @@ export function AlertDrawer({
   }, [onClose])
 
   const internal = isInternalIp(alert.sourceIp)
+  const canInvestigate = alert.status === "open"
   const sev = SEVERITY_STYLES[alert.severity]
 
   return (
@@ -214,17 +215,23 @@ export function AlertDrawer({
           </section>
         </div>
 
-        <footer className="grid grid-cols-1 gap-2 border-t border-border bg-card p-4 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={onInvestigate}
-            disabled={alert.status !== "open"}
-            className="flex items-center justify-center gap-2 rounded-md border border-low/30 bg-low/10 px-3 py-2 text-sm font-medium text-low transition-colors hover:bg-low/20 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ScanSearch className="size-4" aria-hidden="true" />
-            Investigar
-            <span className="sr-only">: marcar en investigación</span>
-          </button>
+        <footer
+          className={cn(
+            "grid grid-cols-1 gap-2 border-t border-border bg-card p-4",
+            canInvestigate ? "sm:grid-cols-3" : "sm:grid-cols-2",
+          )}
+        >
+          {canInvestigate && (
+            <button
+              type="button"
+              onClick={onInvestigate}
+              className="flex items-center justify-center gap-2 rounded-md border border-low/30 bg-low/10 px-3 py-2 text-sm font-medium text-low transition-colors hover:bg-low/20 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <ScanSearch className="size-4" aria-hidden="true" />
+              Investigar
+              <span className="sr-only">: marcar en investigación</span>
+            </button>
+          )}
           {alert.status === "mitigated" ? (
             <button
               type="button"
