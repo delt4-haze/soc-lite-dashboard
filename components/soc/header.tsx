@@ -30,14 +30,11 @@ export function Header({ range, onRangeChange, onRefresh, refreshing, lastUpdate
           </div>
 
           <div
-            className="hidden items-center gap-2 rounded-full border border-resolved/30 bg-resolved/10 px-2.5 py-1 sm:flex"
+            className="flex items-center gap-2 rounded-full border border-medium/30 bg-medium/10 px-2.5 py-1"
             role="status"
           >
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-resolved opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-resolved" />
-            </span>
-            <span className="text-xs font-medium text-resolved">Live Monitoring</span>
+            <span className="size-2 rounded-full bg-medium" aria-hidden="true" />
+            <span className="text-xs font-medium text-medium">Datos simulados</span>
           </div>
         </div>
 
