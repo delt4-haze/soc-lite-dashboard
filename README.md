@@ -1,5 +1,7 @@
 # soc-lite-dashboard
 
+![SOC Lite dashboard on desktop: four KPI cards, an alert activity chart by severity over the last 24 hours, and the alerts table, with a "Datos simulados" badge in the header](docs/dashboard.png)
+
 SOC Lite is a lightweight Security Operations Center dashboard built with Next.js. It gives an analyst a single view of security activity:
 
 - **KPIs**: total alerts, open critical alerts, blocked IPs, and mean time to respond (MTTR), each compared with the previous period.
